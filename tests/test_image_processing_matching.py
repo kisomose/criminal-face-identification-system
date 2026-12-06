@@ -17,8 +17,10 @@ from cfis.matching.matcher import (
 )
 from cfis.models.composite import FaceComposite
 from cfis.models.enums import FacialRegion
+from cfis.processing.celeba_importer import CelebADatasetImporter
 from cfis.processing.image_processor import (
     EnhancedBlendedSlicer,
+    LandmarkAlignedSlicer,
     ProportionalFacialSlicer,
 )
 from cfis.services.identification_engine import IdentificationEngine
@@ -116,3 +118,49 @@ def test_invalid_weights_and_missing_image_error_handling():
     slicer = ProportionalFacialSlicer()
     with pytest.raises(ImageProcessingError):
         slicer.slice_portrait("nonexistent_portrait.png", "CRM-404", ".")
+
+
+def test_landmark_aligned_slicer_and_celeba_attribute_labels(tmp_path):
+    """Verify LandmarkAlignedSlicer and CelebA attribute-to-label translation."""
+    sample_img = Image.new("RGB", (178, 218), (180, 140, 120))
+    raw_path = str(tmp_path / "000001.jpg")
+    aligned_path = str(tmp_path / "CRM-CELEB.png")
+    sample_img.save(raw_path)
+
+    landmarks = {
+        "lefteye_x": 69,
+        "lefteye_y": 110,
+        "righteye_x": 107,
+        "righteye_y": 111,
+        "nose_x": 88,
+        "nose_y": 138,
+    }
+    LandmarkAlignedSlicer.align_celeba_portrait(raw_path, aligned_path, landmarks=landmarks)
+    assert os.path.isfile(aligned_path)
+
+    slicer = LandmarkAlignedSlicer()
+    slices = slicer.slice_portrait(aligned_path, "CRM-CELEB", str(tmp_path / "slices"))
+    assert len(slices) == 5
+    assert abs(slices[0].y_end_ratio - 0.34) < 1e-4
+
+    merged = slicer.merge_slices({s.region: s for s in slices})
+    assert merged.size == (300, 360)
+
+    hints = CelebADatasetImporter.build_feature_hints_from_attrs(
+        {
+            "Black_Hair": 1,
+            "Wavy_Hair": 1,
+            "Eyeglasses": 1,
+            "Bushy_Eyebrows": 1,
+            "Big_Nose": 1,
+            "Smiling": 1,
+            "Mustache": 1,
+            "Goatee": 1,
+        },
+        index_num=1,
+    )
+    assert "Black" in hints[FacialRegion.HAIR_FOREHEAD]
+    assert "Eyeglasses" in hints[FacialRegion.EYES_EYEBROWS]
+    assert "Broad" in hints[FacialRegion.NOSE]
+    assert "Mustache" in hints[FacialRegion.LIPS_MOUTH]
+    assert "Goatee" in hints[FacialRegion.JAW_CHIN]

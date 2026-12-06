@@ -486,11 +486,16 @@ class CFISDashboardApp:
             font=("Segoe UI", 9, "bold"),
             bg=self.BG_WHITE,
         ).pack(anchor="w")
-        self._processor_var = tk.StringVar(value="enhanced")
+        default_proc = (
+            "landmark_aligned"
+            if self._engine.image_processor.__class__.__name__ == "LandmarkAlignedSlicer"
+            else "enhanced"
+        )
+        self._processor_var = tk.StringVar(value=default_proc)
         proc_combo = ttk.Combobox(
             center_col,
             textvariable=self._processor_var,
-            values=["enhanced", "proportional"],
+            values=["landmark_aligned", "enhanced", "proportional"],
             state="readonly",
             font=("Segoe UI", 9),
         )

@@ -33,7 +33,10 @@ python main.py --demo
 # 4. Run the full automated Pytest verification suite
 python -m pytest -v
 
-# 5. Regenerate UML / Architecture / Evaluation diagrams and final Word report
+# 5. Optional: Import real aligned human portraits from a local Kaggle CelebA dataset
+python scripts\import_celeba.py "D:\path\to\celeba_folder" --count 20
+
+# 6. Regenerate UML / Architecture / Evaluation diagrams and final Word report
 python scripts\generate_diagrams.py
 python scripts\generate_report.py
 ```

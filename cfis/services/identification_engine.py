@@ -32,6 +32,7 @@ from cfis.models.user import Administrator, Operator, User, Witness
 from cfis.processing.image_processor import (
     BaseImageProcessor,
     EnhancedBlendedSlicer,
+    LandmarkAlignedSlicer,
     ProportionalFacialSlicer,
 )
 from cfis.processing.synthetic_faces import SyntheticPortraitGenerator
@@ -82,12 +83,19 @@ class IdentificationEngine:
             "pixel_histogram": PixelHistogramMatcher(),
         }
         self._processor_registry = {
+            "landmark_aligned": LandmarkAlignedSlicer(),
             "enhanced": EnhancedBlendedSlicer(),
             "proportional": ProportionalFacialSlicer(),
         }
 
         if auto_seed:
             self.seed_default_data()
+
+        # Automatically align active processor if DB holds real CelebA slices
+        if image_processor is None:
+            hair_slices = self._db.list_slices_by_region(FacialRegion.HAIR_FOREHEAD)
+            if hair_slices and abs(hair_slices[0].y_end_ratio - 0.34) < 0.02:
+                self._processor = self._processor_registry["landmark_aligned"]
 
     @property
     def data_dir(self):

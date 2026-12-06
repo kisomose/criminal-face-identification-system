@@ -530,18 +530,19 @@ def generate_evaluation_chart(output_path):
     ax1.legend(loc="lower left", fontsize=8)
     ax1.grid(axis="y", alpha=0.3)
 
-    # Subplot 2: Heatmap of Hybrid Similarity Matrix on Exact Reconstruction
+    # Subplot 2: Heatmap of Top-10 Hybrid Similarity Matrix on Exact Reconstruction
+    top_df = df.head(10)
     region_cols = [r.value for r in FacialRegion.ordered_regions()]
-    matrix = df[region_cols].to_numpy(dtype=np.float32)
+    matrix = top_df[region_cols].to_numpy(dtype=np.float32)
     im = ax2.imshow(matrix, cmap="YlGnBu", aspect="auto", vmin=0, vmax=100)
     ax2.set_xticks(range(5))
     ax2.set_xticklabels(["Hair", "Eyes", "Nose", "Lips", "Jaw"], fontsize=9)
-    ax2.set_yticks(range(len(df)))
+    ax2.set_yticks(range(len(top_df)))
     ax2.set_yticklabels(
-        ["{0} ({1:.1f}%)".format(r["criminal_id"], r["overall_score"]) for _, r in df.iterrows()],
+        ["{0} ({1:.1f}%)".format(r["criminal_id"], r["overall_score"]) for _, r in top_df.iterrows()],
         fontsize=8.5,
     )
-    ax2.set_title("Hybrid Regional Similarity Matrix (Exact 5/5 Recall)", fontweight="bold", fontsize=10.5)
+    ax2.set_title("Hybrid Regional Similarity Matrix (Top 10 of {0} Real Portraits)".format(len(df)), fontweight="bold", fontsize=10.0)
     for r_i in range(matrix.shape[0]):
         for c_i in range(matrix.shape[1]):
             v = matrix[r_i, c_i]

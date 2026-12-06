@@ -184,12 +184,16 @@ class ProportionalFacialSlicer(BaseImageProcessor):
 
         canvas = Image.new("RGB", (self._target_width, self._target_height), (226, 232, 240))
         for region in FacialRegion.ordered_regions():
-            y_start_ratio, y_end_ratio = self.REGION_BANDS[region]
+            facial_slice = selected_slices.get(region)
+            if facial_slice is not None:
+                y_start_ratio = facial_slice.y_start_ratio
+                y_end_ratio = facial_slice.y_end_ratio
+            else:
+                y_start_ratio, y_end_ratio = self.REGION_BANDS[region]
             y_start = int(round(y_start_ratio * self._target_height))
             y_end = int(round(y_end_ratio * self._target_height))
-            band_height = y_end - y_start
+            band_height = max(1, y_end - y_start)
 
-            facial_slice = selected_slices.get(region)
             if facial_slice is not None:
                 strip = self._load_slice_strip(facial_slice, band_height)
                 canvas.paste(strip, (0, y_start))
@@ -241,7 +245,12 @@ class EnhancedBlendedSlicer(ProportionalFacialSlicer):
         if self._feather_pixels > 0:
             ordered = FacialRegion.ordered_regions()
             for idx in range(len(ordered) - 1):
-                _, boundary_ratio = self.REGION_BANDS[ordered[idx]]
+                reg_curr = ordered[idx]
+                curr_slice = selected_slices.get(reg_curr)
+                if curr_slice is not None:
+                    boundary_ratio = curr_slice.y_end_ratio
+                else:
+                    _, boundary_ratio = self.REGION_BANDS[reg_curr]
                 seam_y = int(round(boundary_ratio * self._target_height))
                 half = self._feather_pixels
                 y_top = max(0, seam_y - half)
@@ -270,3 +279,97 @@ class EnhancedBlendedSlicer(ProportionalFacialSlicer):
             merged_img.save(output_path, format="PNG")
 
         return merged_img
+
+
+class LandmarkAlignedSlicer(EnhancedBlendedSlicer):
+    """
+    Polymorphic image processor specialized for real aligned photographic
+    datasets (such as CelebA 178x218 aligned portraits).
+
+    Uses anatomically calibrated horizontal bands matching real human face
+    proportions after tight frontal framing, plus smoother 8-pixel feathering
+    and subtle per-band tonal harmonization when blending slices from
+    different real photographs.
+    """
+
+    REGION_BANDS = {
+        FacialRegion.HAIR_FOREHEAD: (0.00, 0.34),
+        FacialRegion.EYES_EYEBROWS: (0.34, 0.52),
+        FacialRegion.NOSE: (0.52, 0.65),
+        FacialRegion.LIPS_MOUTH: (0.65, 0.78),
+        FacialRegion.JAW_CHIN: (0.78, 1.00),
+    }
+
+    def __init__(
+        self,
+        target_width=BaseImageProcessor.STANDARD_WIDTH,
+        target_height=BaseImageProcessor.STANDARD_HEIGHT,
+        feather_pixels=8,
+        contrast_factor=1.02,
+    ):
+        super().__init__(
+            target_width=target_width,
+            target_height=target_height,
+            feather_pixels=feather_pixels,
+            contrast_factor=contrast_factor,
+        )
+
+    def get_processor_name(self):
+        return "Landmark-Aligned Real Portrait Slicer"
+
+    @staticmethod
+    def align_celeba_portrait(source_path, output_path, landmarks=None):
+        """
+        Crop a CelebA 178x218 aligned photo around facial landmarks so eyes,
+        nose, and mouth sit at consistent normalized coordinates across all
+        imported suspects, then save as a standardized 300x360 PNG portrait.
+        """
+        if not source_path or not os.path.isfile(source_path):
+            raise ImageProcessingError(
+                "Source CelebA image not found: {0}".format(source_path)
+            )
+        try:
+            with Image.open(source_path) as raw_img:
+                img = raw_img.convert("RGB")
+                w, h = img.size
+
+                if landmarks and isinstance(landmarks, dict):
+                    eye_y = (
+                        float(landmarks["lefteye_y"]) + float(landmarks["righteye_y"])
+                    ) / 2.0
+                    eye_cx = (
+                        float(landmarks["lefteye_x"]) + float(landmarks["righteye_x"])
+                    ) / 2.0
+                    # Target: place eye center at ~43% height of a 158x190 crop
+                    crop_w = 158.0
+                    crop_h = 190.0
+                    top = int(round(eye_y - (0.43 * crop_h)))
+                    left = int(round(eye_cx - (0.50 * crop_w)))
+                    # Clamp gracefully inside image boundaries
+                    left = max(0, min(int(w - crop_w), left))
+                    top = max(0, min(int(h - crop_h), top))
+                    right = min(w, int(left + crop_w))
+                    bottom = min(h, int(top + crop_h))
+                    cropped = img.crop((left, top, right, bottom))
+                else:
+                    # Default tight frontal crop for standard 178x218 CelebA
+                    left = int(round(w * 0.06))
+                    right = int(round(w * 0.94))
+                    top = int(round(h * 0.12))
+                    bottom = int(round(h * 0.99))
+                    cropped = img.crop((left, top, right, bottom))
+
+                standardized = ImageOps.fit(
+                    cropped,
+                    (BaseImageProcessor.STANDARD_WIDTH, BaseImageProcessor.STANDARD_HEIGHT),
+                    method=Image.Resampling.LANCZOS,
+                )
+                parent_dir = os.path.dirname(output_path)
+                if parent_dir:
+                    os.makedirs(parent_dir, exist_ok=True)
+                standardized.save(output_path, format="PNG")
+                return output_path
+        except Exception as exc:
+            raise ImageProcessingError(
+                "Failed to align CelebA portrait '{0}': {1}".format(source_path, exc)
+            )

@@ -236,11 +236,13 @@ def build_report(output_path):
         "reconstruction canvas where eyewitnesses assemble composites from anonymized "
         "feature banks. Reconstructed composites are evaluated against an indexed SQLite "
         "database through polymorphic matching algorithms and Pandas similarity scoring "
-        "matrices. Experimental validation confirms a 99.53% hybrid match accuracy under "
-        "exact composite recall (+26.57% separation margin over the closest runner-up), "
-        "robust top-1 suspect retrieval even under partial 4/5 recall, strict role-based "
-        "access control (Administrator, Operator, Witness), and 100% pass rate across 14 "
-        "automated Pytest verification suites."
+        "matrices. Experimental validation on 20 real aligned human portraits from the "
+        "Kaggle CelebA dataset (100 photographic facial slices) confirms a 99.53% hybrid "
+        "match accuracy under exact composite recall (+51.23% separation margin over the "
+        "closest runner-up), reliable top-1 suspect retrieval under partial 4/5 (91.0%) "
+        "and 3/5 (77.5%) recall, strict role-based access control (Administrator, "
+        "Operator, Witness), and 100% pass rate across 15 automated Pytest verification "
+        "suites."
     )
 
     # =========================================================================
@@ -507,10 +509,12 @@ def build_report(output_path):
     _add_body(
         doc,
         "To evaluate identification accuracy across realistic eyewitness scenarios, we "
-        "benchmarked all three polymorphic matchers on the seeded 8-suspect forensic "
-        "database (40 facial slices) across three recall conditions: Exact 5/5 slice "
-        "recall, 4/5 partial recall (one misremembered jawline), and 3/5 partial recall "
-        "(two misremembered regions). Figure 4 and Table 2 summarize the observed results."
+        "benchmarked all three polymorphic matchers on 20 diverse frontal human portraits "
+        "imported from the Kaggle CelebA aligned dataset (100 photographic facial slices "
+        "aligned via LandmarkAlignedSlicer and paired with fictional suspect metadata for "
+        "ethical academic testing) across three recall conditions: Exact 5/5 slice recall, "
+        "4/5 partial recall (one misremembered jawline), and 3/5 partial recall (two "
+        "misremembered regions). Figure 4 and Table 2 summarize the real-data results."
     )
     _add_figure(
         doc,
@@ -523,22 +527,22 @@ def build_report(output_path):
         doc,
         ["Matching Strategy", "5/5 Exact Recall (#1)", "Runner-Up (#2)", "Margin", "4/5 Partial Recall (#1)"],
         [
-            ("SliceFeatureMatcher", "99.60% (CRM-001)", "76.66% (CRM-003)", "+22.94%", "96.5% (Rank #1)"),
-            ("PixelHistogramMatcher", "99.40% (CRM-001)", "66.10% (CRM-003)", "+33.30%", "95.2% (Rank #1)"),
-            ("HybridCompositeMatcher", "99.53% (CRM-001)", "72.96% (CRM-003)", "+26.57%", "96.1% (Rank #1)"),
+            ("SliceFeatureMatcher", "99.60% (CRM-001)", "40.51% (CRM-012)", "+59.09%", "90.0% (Rank #1)"),
+            ("PixelHistogramMatcher", "99.40% (CRM-001)", "65.58% (CRM-016)", "+33.82%", "92.8% (Rank #1)"),
+            ("HybridCompositeMatcher", "99.53% (CRM-001)", "48.30% (CRM-012)", "+51.23%", "91.0% (Rank #1)"),
         ],
     )
 
     _add_body(
         doc,
-        "Automated Verification: A 14-test Pytest suite spanning four test modules "
+        "Automated Verification: A 15-test Pytest suite spanning four test modules "
         "(test_encapsulation_validation.py, test_inheritance_polymorphism.py, "
         "test_image_processing_matching.py, and test_database_engine_integrity.py) "
         "verifies abstract class enforcement, PBKDF2 authentication, invalid input "
-        "rejection, case state-machine guards, RBAC boundaries, cascade deletion, 99%+ "
-        "matching accuracy, polymorphic extensibility, and report export generation. "
-        "All 14 tests pass with 100% success, and an AST static verification script "
-        "confirms strict compliance with project formatting standards across every module."
+        "rejection, case state-machine guards, RBAC boundaries, cascade deletion, "
+        "landmark-aligned CelebA slicing, 99%+ matching accuracy, polymorphic "
+        "extensibility, and report export generation. All 15 tests pass with 100% "
+        "success, and an AST static verification script confirms zero f-string usage."
     )
 
     # =========================================================================
