@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+data/cfis_database.sqlite3
+data/composites/
+data/exports/
+data/portraits/
+data/slices/
+*.log
+.DS_Store
+Thumbs.db
