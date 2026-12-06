@@ -216,7 +216,7 @@ def build_report(output_path):
         ("Deliverable", "Final Project Implementation & Technical Report (Milestones 1-5)"),
         (
             "GitHub Repository",
-            "https://github.com/kisomosetonny/criminal-face-identification-system",
+            "https://github.com/kisomose/criminal-face-identification-system",
         ),
     ]
     _add_styled_table(doc, ["Project Metadata", "Details"], meta_rows)
